@@ -9,7 +9,7 @@ from pathlib import Path
 #          Look for the cookie called "session"
 # Place a file called cookie.txt in the build folder.
 AOC_COOKIE = "Read from cookie.txt"
-AOC_YEAR   = 2025       
+AOC_YEAR   = 2026
 
 
 # Usage: python3 ../utils/fetch.py 4
