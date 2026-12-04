@@ -1,49 +1,47 @@
 #include "utils.h"
 
 
+// Greatly improved the performance from my first solution. 
+// P2 runs in 129us on my i9, down from 38ms. 
 size_t min_instructions(const string& barcode)
 {
-    // Could convert to a binary chop to optimise?
+    size_t size  = barcode.size();
     size_t least = 1;
-    while (least <= barcode.size())
-    {     
-        // Reconstruct the barcode for the current value of `least`.
-        // by looking at values at multiples of `least` further along.
-        // I wasted a lot of time on a more complicated solution which 
-        // avoided copying the string but only almost worked. It worked 
-        // on the example input and most of the real input. Bah!
-        auto sample = barcode;
-        for (auto i: aoc::range(barcode.size()))
+
+    while (least <= size)
+    {
+        bool valid = true;
+        for (size_t beg: aoc::range(least))
         {
-            char c = barcode[i]; 
-            if (c != '?')
-            {
-                size_t offset = i % least;
-                for (size_t j = offset; j < sample.size(); j += least)
+            size_t pos    = beg;
+            char   colour = barcode[pos];
+            while (pos < size)
+            { 
+                if ((barcode[pos] == '?') || (barcode[pos] == colour))
                 {
-                    sample[j] = c; 
+                    pos += least;
+                    continue;
+                } 
+
+                if (colour == '?') 
+                {
+                    colour = barcode[pos];
+                }
+                else
+                {
+                    valid = false;
+                    break;
                 }
             }
+
+            if (!valid) break;
         }
 
-        // Compare the reconstructed barcode with the original.
-        // Increment `least` if there is a discrepancy.
-        bool valid = true;
-        for (auto i: aoc::range(barcode.size()))
-        {
-            char c1 = barcode[i]; 
-            char c2 = sample[i]; 
-            if ((c1 != '?') && (c1 != c2))
-            {
-                valid = false;
-            }
-        }
-
-        if (valid) break;
+        if (valid) return least;
         ++least;
     }
 
-    return least;
+    return 0;
 }
 
 
