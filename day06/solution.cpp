@@ -136,7 +136,9 @@ void part1(T& lights)
     vector<int> row(size, 0);
     vector<vector<int>> grid(size, row);
     // Keep track of the lights already placed in the grid.
-    set<int> used;
+    // Using a vector shaved about 40ms off the 117ms run time. 
+    //set<int> used;
+    vector<int> used(lights.size() + 1, 0);
 
     // Find a corner light. Any will do.
     int corner_id{};
@@ -149,7 +151,7 @@ void part1(T& lights)
         }
     }
     grid[0][0] = corner_id;
-    used.insert(corner_id);
+    used[corner_id] = true;
 
     // Track the grid location.
     enum Dir {Right, Down, Left, Up};
@@ -165,7 +167,7 @@ void part1(T& lights)
         int edge_id{};
         for (auto [id, next]: lights)
         {
-            if (used.find(id) != used.end()) continue;
+            if (used[id]) continue;
 
             if ((next.size() < 4) && (next.find(prev_id) != next.end()))
             {
@@ -174,7 +176,7 @@ void part1(T& lights)
                 break;
             }
         }
-        used.insert(edge_id);
+        used[edge_id] = true;
 
         // Terminate loop when come round to the original corner.
         if (grid[rpos][cpos] != 0) break;
@@ -212,11 +214,11 @@ void part1(T& lights)
             int id2 = grid[rpos][cpos-1];
             for (auto [id, next]: lights)
             {
-                if (used.find(id) != used.end())  continue;
+                if (used[id])  continue;
                 if (next.find(id1) == next.end()) continue;
                 if (next.find(id2) == next.end()) continue;
                 grid[rpos][cpos] = id;
-                used.insert(id);
+                used[id] = true;
                 break;
             }  
         }
