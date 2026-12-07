@@ -19,7 +19,7 @@ using Point = pair<int, int>;
 template <typename T>
 Point find_coords(const string target, T& rules)
 {
-    const Rule& rule = rules[target];
+    const Rule& rule = rules.at(target);
 
     Point result;
     switch (rule.type)
@@ -68,8 +68,8 @@ auto part2(T& rules)
     aoc::timer timer;
 
     // X does not mark the spot. I got: 54,-18; 54,-19; 54,-20 with different between calculations.
-    // auto [x, y] = find_coords("X", rules);
-    // cout << x << "," << y << "\n";
+    auto [x, y] = find_coords("X", rules);
+    cout << x << "," << y << "\n";
 
     // // Tried drawing the image but got a crash - it would be enormous.
     // // Tried removing blank rows and columns but the result looked like nothing. Did it wrong?
@@ -77,51 +77,48 @@ auto part2(T& rules)
     // // Not 0,0 (has four neighbours at equal offsets) -> 71,18
     // // Not 10257,12789 (xoffset looks wrong) -> 0,45
 
-    set<Point> points;
-    for (const auto& [target, rule]: rules)
-    {
-        Point p = find_coords(target, rules);
-        points.insert(p);
-    }
+    // set<Point> points;
+    // for (const auto& [target, rule]: rules)
+    // {
+    //     Point p = find_coords(target, rules);
+    //     points.insert(p);
+    // }
 
-    for (auto [x1, y1]: points)
-    {
-        for (auto [x2, y2]: points)
-        {
-            if (x2 < x1) continue;
-            if (y2 < y1) continue;
+    // for (auto [x1, y1]: points)
+    // {
+    //     for (auto [x2, y2]: points)
+    //     {
+    //         if (x2 < x1) continue;
+    //         if (y2 < y1) continue;
 
-            auto dx = x2 - x1;
-            auto dy = y2 - y1;
-            if ((dx == 0) && (dy == 0)) continue;
+    //         auto dx = x2 - x1;
+    //         auto dy = y2 - y1;
+    //         if ((dx == 0) && (dy == 0)) continue;
             
-            if (points.find(Point{x1 - dx, y1 - dy}) == points.end()) continue;
-            if (points.find(Point{x1 + dx, y1 - dy}) == points.end()) continue;
-            if (points.find(Point{x1 - dx, y1 + dy}) == points.end()) continue;
+    //         if (points.find(Point{x1 - dx, y1 - dy}) == points.end()) continue;
+    //         if (points.find(Point{x1 + dx, y1 - dy}) == points.end()) continue;
+    //         if (points.find(Point{x1 - dx, y1 + dy}) == points.end()) continue;
 
-            cout << x1 << "," << y1 << " -> " << dx << "," << dy << "\n";
-        }
-    }
+    //         cout << x1 << "," << y1 << " -> " << dx << "," << dy << "\n";
+    //     }
+    // }
 
     return 0;
 }
 
-
-
-
-// A is at 10606,13707
-// B is +17,-161 from A
-// SHOVEL is between F and C
 
 void run(const char* filename)
 {
     auto rules1 = aoc::read_lines<string,int,int>(filename, R"((\w+) is at ([+-]?\d+),([+-]?\d+))");
     auto rules2 = aoc::read_lines<string,int,int,string>(filename, R"((\w+) is ([+-]?\d+),([+-]?\d+) from (\w+))");
     auto rules3 = aoc::read_lines<string,string,string>(filename, R"((\w+) is between (\w+) and (\w+))");
-
+    
+    vector<string> targets;
     map<string, Rule> rules;
     for (auto [t, x, y]: rules1)
     {
+        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
+
         //cout << a << " is at " << b << "," << c << "\n";
         Rule rule;
         rule.type   = Type::At;
@@ -129,9 +126,12 @@ void run(const char* filename)
         rule.xvalue = x;
         rule.yvalue = y;
         rules[t]    = rule; 
+        targets.push_back(t);
     }
     for (auto [t, x, y, s1]: rules2)
     {
+        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
+
         //cout << a << " is " << b << "," << c << " from " << d << "\n";
         Rule rule;
         rule.type    = Type::From;
@@ -140,9 +140,12 @@ void run(const char* filename)
         rule.yvalue  = y;
         rule.source1 = s1;
         rules[t]     = rule; 
+        targets.push_back(t);
     }
     for (auto [t, s1, s2]: rules3)
     {
+        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
+
         //cout << a << " is between " << b << " and " << c << "\n";
         Rule rule;
         rule.type    = Type::Between;
@@ -150,7 +153,30 @@ void run(const char* filename)
         rule.source1 = s1;
         rule.source2 = s2;
         rules[t]     = rule; 
+        targets.push_back(t);
     }
+    cout << "Rules: " << rules.size() << "\n";
+    cout << "Rules: " << rules1.size() << "\n";
+    cout << "Rules: " << rules2.size() << "\n";
+    cout << "Rules: " << rules3.size() << "\n";
+
+    // for (auto target: targets)
+    // {
+    //     auto rule = rules[target];
+        
+    //     switch (rule.type)
+    //     {
+    //         case Type::At:
+    //             cout << target << " is at " << rule.xvalue << "," << rule.yvalue << "\n";
+    //             break;
+    //         case Type::From:
+    //             cout << target << " is " << rule.xvalue << "," << rule.yvalue << " fron " << rule.source1 << "\n";
+    //             break;
+    //         case Type::Between:
+    //             cout << target << " is between " << rule.source1 << " and " << rule.source2 << "\n";
+    //             break;
+    //     }
+    // }
 
     auto p1 = part1(rules);
     cout << "Part1: " << p1 << '\n';
