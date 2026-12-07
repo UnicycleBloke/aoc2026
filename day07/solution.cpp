@@ -77,50 +77,12 @@ auto part2(T& rules)
     // // Not 0,0 (has four neighbours at equal offsets) -> 71,18
     // // Not 10257,12789 (xoffset looks wrong) -> 0,45
 
-
-    set<Point>    points;
-    // set<int>      xvalues;
-    // set<int>      yvalues;
+    set<Point> points;
     for (const auto& [target, rule]: rules)
     {
         Point p = find_coords(target, rules);
         points.insert(p);
-        // xvalues.insert(rule.xvalue);
-        // yvalues.insert(rule.yvalue); 
     }
-
-    // // // cout << xvalues.size() << "\n";
-    // // // cout << yvalues.size() << "\n";
-
-    // // // int xi = 0;
-    // // // map<int, int> xmap;
-    // // // for (auto v: xvalues)
-    // // //     xmap[v] = xi++;
-
-    // // // int yi = 0;
-    // // // map<int, int> ymap;
-    // // // for (auto v: yvalues)
-    // // //     ymap[v] = yi++;
-
-    // // // set<Point> points2;
-    // // // for (auto [x, y]: points)
-    // // //     points2.insert(Point{xmap[x], ymap[y]});
-
-    // // // // for (auto [x, y]: points2)
-    // // // //     cout << x << "," << y << "\n";
-
-
-    // // // vector<char> row(xmap.size(), '.');
-    // // // vector<vector<char>> grid(ymap.size(), row);
-    // // // for (auto [x, y]: points2)
-    // // //     grid[x][y] = 'X';
-
-    // // // for (auto r: grid)
-    // // // {
-    // // //     for (auto c: r)
-    // // //         cout << c;
-    // // //     cout << "\n";
-    // // // }
 
     for (auto [x1, y1]: points)
     {
@@ -133,31 +95,13 @@ auto part2(T& rules)
             auto dy = y2 - y1;
             if ((dx == 0) && (dy == 0)) continue;
             
-            // if (points.find(Point{x1 - dx, y1 - dy}) == points.end()) continue;
-            // if (points.find(Point{x1 + dx, y1 - dy}) == points.end()) continue;
-            // if (points.find(Point{x1 - dx, y1 + dy}) == points.end()) continue;
-
             if (points.find(Point{x1 - dx, y1 - dy}) == points.end()) continue;
-            if (points.find(Point{x1 + dy, y1 - dx}) == points.end()) continue;
-            if (points.find(Point{x1 - dy, y1 + dx}) == points.end()) continue;
+            if (points.find(Point{x1 + dx, y1 - dy}) == points.end()) continue;
+            if (points.find(Point{x1 - dx, y1 + dy}) == points.end()) continue;
 
             cout << x1 << "," << y1 << " -> " << dx << "," << dy << "\n";
         }
     }
-
-
-    // // // for (auto [x, y]: points)
-    // // // {
-    // // //     // for (int d = 1; d < 50; ++d)
-    // // //     // {
-    // // //     //     if (points.find(Point{x - d, y - d}) == points.end()) continue;
-    // // //     //     if (points.find(Point{x + d, y - d}) == points.end()) continue;
-    // // //     //     if (points.find(Point{x - d, y + d}) == points.end()) continue;
-    // // //     //     if (points.find(Point{x + d, y + d}) == points.end()) continue;
-    // // //     //     cout << d << ":" << x << "," << y << "\n";
-    // // //     // }
-    // // //     cout << x << "," << y << "\n";
-    // // // }
 
     return 0;
 }
