@@ -1,52 +1,180 @@
 #include "utils.h"
 
 
-enum class Type {At, From, Between};
-struct Rule
+// The solution entails Gaussian elimination to solve a system of equations. 
+
+
+struct Point
 {
-    
-    Type   type;
-    int    xvalue;
-    int    yvalue;
-    string target;
-    string source1;
-    string source2;
+    int x{};
+    int y{};
 };
 
-using Point = pair<int, int>;
 
-
-template <typename T>
-Point find_coords(const string target, T& rules)
+// Represents a single row in the augmented matrix. 
+// Each row is initially created from a line of the input.
+struct Row
 {
-    const Rule& rule = rules.at(target);
-
-    Point result;
-    switch (rule.type)
+    Row(size_t size)
+    : cols(size, 0)
+    , point{}
     {
-        case Type::At:
-            result = Point{rule.xvalue, rule.yvalue};
-            break;
+    }
+    
+    void print() const
+    {
+        for (auto col: cols)
+            std::cout << col << ", ";
 
-        case Type::From:
+        std::cout << "| (" << point.x << "," << point.y << ")\n";
+    }
+    
+    std::vector<int> cols;
+    Point point;
+};
+
+
+// Probably overkill, but a little operator overloading simplifies the code 
+// for the matrix operations.
+Row operator+(const Row& r1, const Row& r2)
+{
+    auto size = r1.cols.size();
+    Row r(size);
+    for (int c = 0; c < size; ++c)
+        r.cols[c] = r1.cols[c] + r2.cols[c];
+    r.point = Point{r1.point.x + r2.point.x, r1.point.y + r2.point.y};
+    return r;
+}
+
+
+Row operator-(const Row& r1, const Row& r2)
+{
+    auto size = r1.cols.size();
+    Row r(size);
+    for (int c = 0; c < size; ++c)
+        r.cols[c] = r1.cols[c] - r2.cols[c];
+    r.point = Point{r1.point.x - r2.point.x, r1.point.y - r2.point.y};
+    return r;
+}
+
+
+Row operator*(const Row& r1, int scale)
+{
+    auto size = r1.cols.size();
+    Row r(size);
+    for (int c = 0; c < size; ++c)
+        r.cols[c] = r1.cols[c] * scale;
+    r.point = Point{r1.point.x * scale, r1.point.y * scale};
+    return r;
+}
+
+
+Row operator/(const Row& r1, int scale)
+{
+    auto size = r1.cols.size();
+    Row r(size);
+    for (int c = 0; c < size; ++c)
+        r.cols[c] = r1.cols[c] / scale;
+    r.point = Point{r1.point.x / scale, r1.point.y / scale};
+    return r;
+}
+
+
+void solve(vector<Row>& rows, map<size_t, string>& names)
+{
+    // The goal is a transform the matrix so the lower triangle is all 
+    // zeroes.
+    // The pivot is the current column. The 
+    size_t pivot = 0;
+    vector<size_t> pivots;
+
+    for (size_t r1 = 0; r1 < rows.size(); ++r1)
+    {
+        auto& row1 = rows[r1];
+        if (row1.cols[pivot] == 0)
         {
-            auto [x1, y1] = find_coords(rule.source1, rules);
-            result = Point{x1 + rule.xvalue, y1 + rule.yvalue};
-            break;
+            while (true)
+            {
+                // Look for a row below to swap so we have a non-zer0 pivot.
+                for (size_t r2 = r1 + 1; r2 < rows.size(); ++r2)
+                {
+                    auto& row2 = rows[r2];
+                    if (row2.cols[pivot] != 0)
+                    {
+                        auto row = row1;
+                        row1 = row2;
+                        row2 = row;
+                        break;
+                    }
+                }
+                if (row1.cols[pivot] != 0)
+                {
+                    break;
+                }
+                else
+                {
+                    // Didn't find a row below. Try next column.
+                    //cout << "++pivot\n";
+                    ++pivot;
+                }
+            }
+        }
+        
+        pivots.push_back(pivot);
+
+        for (int r2 = r1 + 1; r2 < rows.size(); ++r2)
+        {
+            auto& row2 = rows[r2];
+
+            int scale1 = row1.cols[pivot];
+            int scale2 = row2.cols[pivot];
+            if (scale2 != 0)
+            {
+                int gcd = aoc::gcd(scale1, scale2);    
+                row1 = row1 * (scale2 / gcd);
+                row2 = row2 * (scale1 / gcd);
+                row2 = row2 - row1;
+            }
         }
 
-        case Type::Between:
-        {
-            auto [x1, y1] = find_coords(rule.source1, rules);
-            auto [x2, y2] = find_coords(rule.source2, rules);
-            // Tried three different calculations here, with three different results.
-            // The result for Part1 was not affected.
-            result = Point{x1 + (x2 - x1)/2, y1 + (y2 - y1)/2};
-            break;
-        }
+        ++pivot;
     }
 
-    return result;
+    for (int r1 = 0; r1 < rows.size(); ++r1)
+    {
+        auto& row1 = rows[rows.size() - r1 - 1];
+        pivot = pivots[rows.size() - r1 - 1];
+
+        for (int r2 = r1 + 1; r2 < rows.size(); ++r2)
+        {
+            auto& row2 = rows[rows.size() - r2 - 1];
+
+            int scale1 = row1.cols[pivot];
+            int scale2 = row2.cols[pivot];
+            if ((scale1 != 0) && (scale2 != 0))
+            {
+                int gcd = aoc::gcd(scale1, scale2);    
+                row1 = row1 * (scale2 / gcd);
+                row2 = row2 * (scale1 / gcd);
+                row2 = row2 - row1;
+            }
+       }
+    }
+
+    map<string, Point> result;
+    for (size_t r1 = 0; r1 < rows.size(); ++r1)
+    {
+        auto& row1 = rows[r1];
+        pivot = pivots[r1];
+        int scale = row1.cols[pivot];
+        row1 = row1 / scale;
+        result[names[pivot]] = row1.point;
+    }
+
+    auto s = result["SHOVEL"];
+    cout << "SHOVEL " << s.x << "," << s.y << "\n"; 
+    auto x = result["X"];
+    cout << "X " << x.x << "," << x.y << "\n"; 
 }
 
 
@@ -54,10 +182,6 @@ template <typename T>
 auto part1(T& rules)
 {
     aoc::timer timer;
-
-    auto [x, y] = find_coords("SHOVEL", rules);
-    cout << x << "," << y << "\n";
-
     return 0;
 }
 
@@ -66,43 +190,6 @@ template <typename T>
 auto part2(T& rules)
 {
     aoc::timer timer;
-
-    // X does not mark the spot. I got: 54,-18; 54,-19; 54,-20 with different between calculations.
-    auto [x, y] = find_coords("X", rules);
-    cout << x << "," << y << "\n";
-
-    // // Tried drawing the image but got a crash - it would be enormous.
-    // // Tried removing blank rows and columns but the result looked like nothing. Did it wrong?
-    // // Tried finding a point with neighbours at +N/-N x/y offsets
-    // // Not 0,0 (has four neighbours at equal offsets) -> 71,18
-    // // Not 10257,12789 (xoffset looks wrong) -> 0,45
-
-    // set<Point> points;
-    // for (const auto& [target, rule]: rules)
-    // {
-    //     Point p = find_coords(target, rules);
-    //     points.insert(p);
-    // }
-
-    // for (auto [x1, y1]: points)
-    // {
-    //     for (auto [x2, y2]: points)
-    //     {
-    //         if (x2 < x1) continue;
-    //         if (y2 < y1) continue;
-
-    //         auto dx = x2 - x1;
-    //         auto dy = y2 - y1;
-    //         if ((dx == 0) && (dy == 0)) continue;
-            
-    //         if (points.find(Point{x1 - dx, y1 - dy}) == points.end()) continue;
-    //         if (points.find(Point{x1 + dx, y1 - dy}) == points.end()) continue;
-    //         if (points.find(Point{x1 - dx, y1 + dy}) == points.end()) continue;
-
-    //         cout << x1 << "," << y1 << " -> " << dx << "," << dy << "\n";
-    //     }
-    // }
-
     return 0;
 }
 
@@ -112,77 +199,81 @@ void run(const char* filename)
     auto rules1 = aoc::read_lines<string,int,int>(filename, R"((\w+) is at ([+-]?\d+),([+-]?\d+))");
     auto rules2 = aoc::read_lines<string,int,int,string>(filename, R"((\w+) is ([+-]?\d+),([+-]?\d+) from (\w+))");
     auto rules3 = aoc::read_lines<string,string,string>(filename, R"((\w+) is between (\w+) and (\w+))");
-    
-    vector<string> targets;
-    map<string, Rule> rules;
+
+    size_t count = 0;
+    set<string> targets;
     for (auto [t, x, y]: rules1)
     {
-        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
-
-        //cout << a << " is at " << b << "," << c << "\n";
-        Rule rule;
-        rule.type   = Type::At;
-        rule.target = t;
-        rule.xvalue = x;
-        rule.yvalue = y;
-        rules[t]    = rule; 
-        targets.push_back(t);
+        ++count;
+        targets.insert(t);
     }
     for (auto [t, x, y, s1]: rules2)
     {
-        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
-
-        //cout << a << " is " << b << "," << c << " from " << d << "\n";
-        Rule rule;
-        rule.type    = Type::From;
-        rule.target  = t;
-        rule.xvalue  = x;
-        rule.yvalue  = y;
-        rule.source1 = s1;
-        rules[t]     = rule; 
-        targets.push_back(t);
+        ++count;
+        targets.insert(t);
+        targets.insert(s1);
     }
     for (auto [t, s1, s2]: rules3)
     {
-        if (rules.find(t) != rules.end()) cout << t << " is duplicate\n";      
-
-        //cout << a << " is between " << b << " and " << c << "\n";
-        Rule rule;
-        rule.type    = Type::Between;
-        rule.target  = t;
-        rule.source1 = s1;
-        rule.source2 = s2;
-        rules[t]     = rule; 
-        targets.push_back(t);
+        ++count;
+        targets.insert(t);
+        targets.insert(s1);
+        targets.insert(s2);
     }
-    cout << "Rules: " << rules.size() << "\n";
-    cout << "Rules: " << rules1.size() << "\n";
-    cout << "Rules: " << rules2.size() << "\n";
-    cout << "Rules: " << rules3.size() << "\n";
 
-    // for (auto target: targets)
-    // {
-    //     auto rule = rules[target];
-        
-    //     switch (rule.type)
-    //     {
-    //         case Type::At:
-    //             cout << target << " is at " << rule.xvalue << "," << rule.yvalue << "\n";
-    //             break;
-    //         case Type::From:
-    //             cout << target << " is " << rule.xvalue << "," << rule.yvalue << " fron " << rule.source1 << "\n";
-    //             break;
-    //         case Type::Between:
-    //             cout << target << " is between " << rule.source1 << " and " << rule.source2 << "\n";
-    //             break;
-    //     }
-    // }
+    cout << "targets: " << targets.size() << "\n";
+    cout << "rules:   " << count << "\n";
 
-    auto p1 = part1(rules);
-    cout << "Part1: " << p1 << '\n';
+    count = 0;
+    map<size_t, string> names;
+    map<string, size_t> indices;
+    for (auto t: targets)
+    {
+        names[count] = t;
+        indices[t] = count;
+        ++count;
+    } 
 
-    auto p2 = part2(rules);
-    cout << "Part2: " << p2 << '\n';
+    vector<Row> rows;  
+    for (auto [t, x, y]: rules1)
+    {
+        Row row{targets.size()};
+        row.cols[indices[t]] = 1;
+        row.point            = Point{x, y};
+        rows.push_back(row);
+    }
+    for (auto [t, x, y, s1]: rules2)
+    {
+        Row row{targets.size()};
+        row.cols[indices[t]]  =  1;
+        row.cols[indices[s1]] = -1;
+        row.point             = Point{x, y};
+        rows.push_back(row);
+    }
+    for (auto [t, s1, s2]: rules3)
+    {
+        Row row{targets.size()};
+        row.cols[indices[t]]  =  2;
+        row.cols[indices[s1]] = -1;
+        row.cols[indices[s2]] = -1;
+        rows.push_back(row);
+    }
+
+    solve(rows, names);
+ 
+    size_t index = 0;
+    for (const auto& row: rows)
+    {
+        cout << (index++) << ": ";
+        row.print();
+    }
+
+
+    //auto p1 = part1(rules);
+    // cout << "Part1: " << p1 << '\n';
+
+    // auto p2 = part2(rules);
+    // cout << "Part2: " << p2 << '\n';
 }
 
 
