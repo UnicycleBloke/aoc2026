@@ -119,9 +119,23 @@ struct State
 };
 
 
-bool complete(State state)
+size_t fails = 0;
+
+bool complete(const State& state)
 {
     uint16_t dirs = state.grid[state.row][state.col];
+
+    // This dramatically culls the search space, but not enough.
+    // Confirm this cell could be reached from the previous cell. 
+    if ((state.from == Left)  && ((dirs & NoLeft)  == NoLeft))  return false;
+    if ((state.from == Right) && ((dirs & NoRight) == NoRight)) return false;
+    if ((state.from == Up)    && ((dirs & NoUp)    == NoUp))    return false;
+    if ((state.from == Down)  && ((dirs & NoDown)  == NoDown))  return false;
+    // Confirm this cell could reach the previous cell.
+    if ((state.from == Left)  && ((state.grid[state.row][state.col-1] & NoRight) == NoRight)) return false;
+    if ((state.from == Right) && ((state.grid[state.row][state.col+1] & NoLeft)  == NoLeft))  return false;
+    if ((state.from == Up)    && ((state.grid[state.row-1][state.col] & NoDown)  == NoDown))  return false;
+    if ((state.from == Down)  && ((state.grid[state.row+1][state.col] & NoUp)    == NoUp))    return false;
 
     if (dirs == Obstruction) return false;
 
@@ -131,24 +145,140 @@ bool complete(State state)
         bool finished = (state.visited.size() == state.num_cells);
         if (finished)
         {
-            cout << "Finished!\n";
             print(state.grid);
             evaluate(state.grid, state.num_cells);
+            cout << "Finished " << fails << "\n";
+        }
+        else
+        {
+            ++fails;
+            if ((fails % 1000) == 0)
+                cout << "Closed at " << state.visited.size() << "/" << state.num_cells << " " << fails << "\n";
         }
         return finished;
     }
-    state.visited.insert(cell);
 
-    // Confirm this cell could be reached from the previous cell.
-    if ((state.from == Left)  && ((state.grid[state.row][state.col-1] & NoRight) == NoRight)) return false;
-    if ((state.from == Right) && ((state.grid[state.row][state.col+1] & NoLeft)  == NoLeft))  return false;
-    if ((state.from == Up)    && ((state.grid[state.row-1][state.col] & NoDown)  == NoDown))  return false;
-    if ((state.from == Down)  && ((state.grid[state.row+1][state.col] & NoUp)    == NoUp))    return false;
+    struct Route
+    {
+        uint16_t from{};
+        uint16_t to{};
+        bool     allowed{};
+        uint16_t path
+    };
 
-    // Test going left.
+    array<Route, 4> routes;
+    uint16_t from_bits{};
+    switch (route.to)
+    {
+        case Left:  from_bits = Left  | NoRight; break;
+        case Right: from_bits = Right | NoLeft;  break;
+        case Up:    from_bits = Up    | NoDown;  break;
+        case Down:  from_bits = Down  | NoUp;    break;
+    }
+
+    // Find all possible routes through the cell.
+    // The from direction is not allowed because that's just reversing direction.
+    routes[0] = Route{state.from, Left,  Left  != state.from, from_bits | Left  | NoRight};
+    routes[1] = Route{state.from, Right, Right != state.from, from_bits | Right | NoLeft};
+    routes[2] = Route{state.from, Up,    Up    != state.from, from_bits | Up    | NoDown};
+    routes[3] = Route{state.from, Down,  Down  != state.from, from_bits | Down  | NoUp};
+    // Zero or more routes are explicitly blocked by adjacent cells.
+    if ((state.grid[state.row][state.col-1] & NoRight) == NoRight) routes[0].allowed = false;
+    if ((state.grid[state.row][state.col+1] & NoLeft)  == NoLeft)  routes[1].allowed = false;
+    if ((state.grid[state.row+1][state.col] & NoUp)    == NoUp)    routes[2].allowed = false;
+    if ((state.grid[state.row-1][state.col] & NoDown)  == NoDown)  routes[3].allowed = false;
+    // Up to one exit is explicitly connected already. We must follow only that route. 
+    if ((state.from != Left) && ((state.grid[state.row][state.col-1] & Right) == Right)) 
+    { 
+        routes[0].allowed = true;
+        routes[1].allowed = false;
+        routes[2].allowed = false;
+        routes[3].allowed = false;
+    }
+    else if ((state.from != Right) && ((state.grid[state.row][state.col+1] & Left) == Left))
+    {
+        routes[0].allowed = false;
+        routes[1].allowed = true;
+        routes[2].allowed = false;
+        routes[3].allowed = false;
+    }
+    else if ((state.from != Up) && ((state.grid[state.row+1][state.col] & Up) == Up))
+    {
+        routes[0].allowed = false;
+        routes[1].allowed = false;
+        routes[2].allowed = true;
+        routes[3].allowed = false;
+    }
+    else if ((state.from != Down) && ((state.grid[state.row-1][state.col] & Down) == Down))
+    {
+        routes[0].allowed = false;
+        routes[1].allowed = false;
+        routes[2].allowed = false;
+        routes[3].allowed = true;
+    }
+
+    for (auto i: aoc::range(4))
+    {
+        const Route& route = routes[i];
+
+        auto state2 = state;
+        state2.visited.insert(cell);
+        state2.from = route.from;
+        switch (route.to)
+        {
+            case Right: state2.grid[state.row][state.col] = LeftRight; break;
+            case Down:  state2.grid[state.row][state.col] = DownLeft;  break;
+            case Up:    state2.grid[state.row][state.col] = UpLeft;    break;
+
+        }
+        --state2.col;
+        if (dirs == Damaged)
+        {
+            switch (state.from)
+            {
+                case Right: state2.grid[state.row][state.col] = LeftRight; break;
+                case Down:  state2.grid[state.row][state.col] = DownLeft;  break;
+                case Up:    state2.grid[state.row][state.col] = UpLeft;    break;
+            }
+        }
+        if (complete(state2)) return true;
+    }
+
+
+
+
+    // // How many exits are blocked?
+    // if ((state.row == 2) && (dirs == Damaged))// && (state.col == 3))
+    // {
+    //     cout << state.row << "," << state.col << "\n";
+    //     cout << "U: " << hex << (state.grid[state.row-1][state.col] & (Up | NoUp)) << "\n";
+    //     cout << "D: " << hex << (state.grid[state.row+1][state.col] & (Down | NoDown)) << "\n";
+    //     cout << "L: " << hex << (state.grid[state.row][state.col-1] & (Left | NoLeft)) << "\n";
+    //     cout << "R: " << hex << (state.grid[state.row][state.col+1] & (Right | NoRight)) << "\n";
+
+    //     uint16_t blocked = 0;
+    //     blocked += ((state.grid[state.row-1][state.col] & NoDown)  == NoDown);
+    //     blocked += ((state.grid[state.row+1][state.col] & NoUp)    == NoUp);
+    //     blocked += ((state.grid[state.row][state.col-1] & NoRight) == NoRight);
+    //     blocked += ((state.grid[state.row][state.col+1] & NoLeft)  == NoLeft);
+    //     cout << "blok " << hex << blocked << "\n"; 
+
+    //     uint16_t connected = 0;
+    //     connected += ((state.grid[state.row-1][state.col] & Down)  == Down);
+    //     connected += ((state.grid[state.row+1][state.col] & Up)    == Up);
+    //     connected += ((state.grid[state.row][state.col-1] & Right) == Right);
+    //     connected += ((state.grid[state.row][state.col+1] & Left)  == Left);
+    //     // Discount the one from where we came.
+    //     --connected;
+    //     cout << "conn " << hex << blocked << "\n"; 
+    //     cout << "free " << hex << (3 - blocked - connected) << "\n\n"; 
+    // }
+
+    // Test going left from this cell. 
     if (state.from != Left)
     {
         auto state2 = state;
+        state2.visited.insert(cell);
         state2.from = Right;
         --state2.col;
         if (dirs == Damaged)
@@ -167,6 +297,7 @@ bool complete(State state)
     if (state.from != Right)
     {
         auto state2 = state;
+        state2.visited.insert(cell);
         state2.from = Left;
         ++state2.col;
         if (dirs == Damaged)
@@ -185,6 +316,7 @@ bool complete(State state)
     if (state.from != Up)
     {
         auto state2 = state;
+        state2.visited.insert(cell);
         state2.from = Down;
         --state2.row;
         if (dirs == Damaged)
@@ -203,6 +335,7 @@ bool complete(State state)
     if (state.from != Down)
     {
         auto state2 = state;
+        state2.visited.insert(cell);
         state2.from = Up;
         ++state2.row;
         if (dirs == Damaged)
