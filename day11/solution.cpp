@@ -49,13 +49,170 @@ auto run_program(const T& rules, long init)
     }
 
     return acc;
-
 }
+
+
+constexpr auto kNegInf = -1000000; //numeric_limits<long>::min();
+constexpr auto kPosInf =  1000000; //numeric_limits<long>::max();
+
+
+// Run the program over ranges of numbers
+using Range = pair<long, long>;
+// struct Range
+// {
+//     long beg = kNegInf;
+//     long end = kPosInf;
+// };
+
+
+template <typename T>
+auto run_program4(const T& rules)
+{
+    set<Range> ranges;
+    // Initialise with the entire number line.
+    ranges.insert(Range{kNegInf, kPosInf});
+
+    for (auto [op, v1, v2, t]: rules)
+    {
+        set<Range> ranges2;
+
+        auto insert_range = [&](long beg, long end)
+        {
+            cout << "  range [" << beg << "," << end << ") " << (end - beg) << "\n";
+            if (beg <= kNegInf) cout << "--------------------------------------- -INF\n";
+            if (end >= kPosInf) cout << "--------------------------------------- +INF\n";
+            //if (beg <= end)
+            if (beg < end)
+            {
+                ranges2.insert({beg, end});
+            }
+        };
+
+        for (auto [beg, end]: ranges)
+        {
+            cout << "\n";
+            cout << "  input [" << beg << "," << end << ") " << (end - beg) << "\n";
+
+            switch (op)
+            {
+                case Rule::Add:
+                {
+                    cout << "Rules acc = acc + " << v1 << "\n";
+                    // acc = acc + v1; 
+                    auto beg2 = (beg == kNegInf) ? kNegInf : beg + v1;                    
+                    auto end2 = (end == kPosInf) ? kPosInf : end + v1;                    
+                    insert_range(beg2, end2);
+                    break;
+                }
+
+                case Rule::Sub:   
+                {
+                    cout << "Rules acc = " << v1 << " - acc\n";
+                    // acc = v1 - acc; 
+                    auto beg2 = (end == kPosInf) ? kNegInf : v1 - end + 1;                    
+                    auto end2 = (beg == kNegInf) ? kPosInf : v1 - beg + 1;                    
+                    insert_range(beg2, end2);
+                    break;
+                }
+
+                case Rule::AddIf:     
+                {                       
+                    // Split the range into two parts. One part may have zero length.
+                    //                    v2     
+                    // -----------------------------------------
+                    //   beg [------] end |
+                    //                 [--|----] 
+                    //                    |          [----]
+                    cout << "Rules acc = acc + " << v1 << " if acc " << t << " " << v2 << "\n";
+                    if (t == '<')
+                    {
+                        auto beg1 = min(beg, v2);
+                        auto end1 = min(end, v2);
+                        auto beg2 = max(beg, v2);
+                        auto end2 = max(end, v2 + 1);
+
+                        // if (acc < v2) acc = acc + v1; 
+                        beg1 = (beg1 == kNegInf) ? kNegInf : beg1 + v1;                    
+                        end1 = (end1 == kPosInf) ? kPosInf : end1 + v1;                    
+                        insert_range(beg1, end1);
+                        insert_range(beg2, end2);
+                    }
+                    else // >
+                    {
+                        auto beg1 = min(beg, v2);
+                        auto end1 = min(end, v2 + 1);
+                        auto beg2 = max(beg, v2 + 1);
+                        auto end2 = max(end, v2 + 1);
+
+                        // if (acc > v2) acc = acc + v1; 
+                        beg2 = (beg2 == kNegInf) ? kNegInf : beg2 + v1;                    
+                        end2 = (end2 == kPosInf) ? kPosInf : end2 + v1;                    
+                        insert_range(beg1, end1);
+                        insert_range(beg2, end2);
+                    }
+                    break;    
+                }
+    
+                case Rule::SubIf: 
+                {
+                    cout << "Rules acc = " << v1 << " - acc if acc " << t << " " << v2 << "\n";
+                    if (t == '<')
+                    {
+                        auto beg1 = min(beg, v2);
+                        auto end1 = min(end, v2);
+                        auto beg2 = max(beg, v2);
+                        auto end2 = max(end, v2 + 1);
+
+                        // if (acc < v2) acc = v1 - acc; 
+                        auto beg1a = (end1 == kPosInf) ? kNegInf : v1 - end1 + 1;                    
+                        auto end1a = (beg1 == kNegInf) ? kPosInf : v1 - beg1 + 1;                    
+                        insert_range(beg1a, end1a);
+                        insert_range(beg2, end2);
+                    }
+                    else // >
+                    {
+                        auto beg1 = min(beg, v2);
+                        auto end1 = min(end, v2 + 1);
+                        auto beg2 = max(beg, v2 + 1);
+                        auto end2 = max(end, v2 + 1);
+
+                        // if (acc > v2) acc = v1 - acc; 
+                        auto beg2a = (end2 == kPosInf) ? kNegInf : v1 - end2 + 1;                    
+                        auto end2a = (beg2 == kNegInf) ? kPosInf : v1 - beg2 + 1;                    
+                        insert_range(beg1, end1);
+                        insert_range(beg2a, end2a);
+                    }
+                    break;
+                }
+            } 
+
+            //cout << acc << "\n";
+        }
+    
+        ranges = ranges2;
+
+        size_t total = 0;
+        for (auto [beg, end]: ranges)
+        {
+            total += (end > beg) ? (end - beg) : 0;            
+            cout << "final " << beg << " to " << end << " " << (end - beg) << " total " << total << "\n";
+        }
+        cout << "\n";
+    }
+
+    return 0;
+}
+
 
 
 template <typename T>
 auto run_program2(const T& rules)
 {
+    // Uses a BFS approach to calculate all possible value in the previous 
+    // instruction which results in the current value. This works on the test data
+    // leads to a combinatorial explosion with more conditional instructions. 
+    // Could combination the non-conditional expressions to save time.
+
     // Run the program in reverse.
     //reverse(rules.begin(), rules.end());
 
@@ -70,57 +227,82 @@ auto run_program2(const T& rules)
         auto [op, v1, v2, t] = rules[count - 1 - i];
 
         set<long> accs2;
-
         for (long acc: accs)
         {
-            bool test;
-            switch (t)
-            {   
-                // AddIf 
-                // Fwd: if (a1 >   v2 )       { a2 = a1 + v1 } else { a2 = a1 }               
-                // Rev: if (a2 <= (v2 + v1) ) { a1 = a2 }      else { a1 = a2 - v1 }               
-
-                // Fwd: if (a1 <   v2 )       { a2 = a1 + v1 } else { a2 = a1 }               
-                // Rev: if (a2 >= (v2 + v1) ) { a1 = a2 }      else { a1 = a2 - v1 }               
-
-                // SubIf 
-                // Fwd: if (a1 >   v2 )         { a2 = a1 - v1 } else { a2 = a1 }               
-                // Rev: if (a2 <= (v2 + v1) ) { a1 = a2 }      else { a1 = a2 - v1 }               
-                case '>': test = (acc > v2); break;
-                case '<': test = (acc < v2); break;
-            }
-
             switch (op)
             {                
                 case Rule::Add:   
-                    //acc => acc + v1;
-                    //acc - v1 <= acc;
-                    accs2.insert(acc - v1);
-                    break;
-    
-                case Rule::AddIf: 
-                    //if (test) 
-                    //    acc = acc + v1; 
-                    accs2.insert(acc);
+                    // Instruction
+                    // Forward: acc' = acc  + v1
+                    // Reverse: acc  = acc' - v1
                     accs2.insert(acc - v1);
                     break;
     
                 case Rule::Sub:   
-                    //acc => v1 - acc; 
-                    //acc => v1 - acc; 
+                    // Instruction
+                    // Forward: acc' = v1 - acc
+                    // Reverse: acc  = v1 - acc'
                     accs2.insert(v1 - acc);
+                    break;
+
+                case Rule::AddIf: 
+                    if (t == '<')
+                    {
+                        // Instruction
+                        // Forward: if ( acc        < v2) acc' = acc  + v1
+                        // Reverse: if ((acc' - v1) < v2) acc  = acc' - v1
+                        if ((acc - v1) < v2) accs2.insert(acc - v1);
+                        
+                        // Implied
+                        // Forward: if (acc  >= v2) acc' = acc
+                        // Reverse: if (acc' >= v2) acc  = acc'
+                        if (acc >= v2) accs2.insert(acc);
+                    }
+                    else
+                    {
+                        // Instruction
+                        // Forward: if ( acc        > v2) acc' = acc  + v1
+                        // Reverse: if ((acc' - v1) > v2) acc  = acc' - v1
+                        if ((acc - v1) > v2) accs2.insert(acc - v1);
+                        
+                        // Implied
+                        // Forward: if (acc  <= v2) acc' = acc
+                        // Reverse: if (acc' <= v2) acc  = acc'
+                        if (acc <= v2) accs2.insert(acc);
+                    }
                     break;
     
                 case Rule::SubIf: 
-                    //if (test) 
-                    //    acc = v1 - acc; 
-                    accs2.insert(acc);
-                    accs2.insert(v1 - acc);
+                    if (t == '<')
+                    {
+                        // Instruction
+                        // Forward: if ( acc        <  v2) acc' = v1 - acc
+                        // Reverse: if ((v1 - acc') <  v2) acc  = v1 - acc'
+                        if ((v1 - acc) < v2) accs2.insert(v1 - acc);
+                        
+                        // Implied
+                        // Forward: if (acc  >= v2) acc' = acc
+                        // Reverse: if (acc' >= v2) acc  = acc'
+                        if (acc >= v2) accs2.insert(acc);
+                    }
+                    else
+                    {
+                        // Instruction
+                        // Forward: if ( acc        > v2) acc' = v1 - acc
+                        // Reverse: if ((v1 - acc') > v2) acc  = v1 - acc'
+                        if ((v1 - acc) > v2) accs2.insert(v1 - acc);
+                        
+                        // Implied
+                        // Forward: if (acc  <= v2) acc' = acc
+                        // Reverse: if (acc' <= v2) acc  = acc'
+                        if (acc <= v2) accs2.insert(acc);
+                    }
                     break;
             }
         }
 
         accs = accs2;
+        cout << i << " " << accs.size() << "\n";
     }
 
     cout << accs.size() << "\n";
@@ -129,7 +311,7 @@ auto run_program2(const T& rules)
     for (long acc: accs)
     {
         long id = run_program(rules, acc);
-        //cout << acc << " -> " << id << "\n";
+        cout << acc << " -> " << id << "\n";
         if (id == 2026) ++result;
 
     }
@@ -137,6 +319,63 @@ auto run_program2(const T& rules)
     return result;
 }
 
+
+// This is a DFS type approach. Still need a way to cull the search space. I thought the cache would deal 
+// with repeated items, but apparently not. I've done something wrong or the tree does not have duplicate nodes. 
+// Or something.
+template <typename T>
+size_t run_program3(const T& rules, long acc, size_t index, map<pair<size_t, long>, size_t>& cache)
+{
+    //cout << acc << " " << index << " " << cache.size() << "\n";
+
+    size_t count = rules.size();
+    if (index == count) return 1;
+
+    auto item = pair<size_t, long>{index, acc};
+    if (cache.find(item) != cache.end()) return cache[item];
+
+    size_t total = 0;
+    auto [op, v1, v2, t] = rules[count - index - 1];
+    switch (op)
+    {                
+        case Rule::Add:   
+            total += run_program3(rules, acc - v1, index + 1, cache);
+            break;
+
+        case Rule::Sub:   
+            total += run_program3(rules, v1 - acc, index + 1, cache);
+            break;
+
+        case Rule::AddIf: 
+            if (t == '<')
+            {
+                if ((acc - v1) < v2) total += run_program3(rules, acc - v1, index + 1, cache);
+                if (acc >= v2) total += run_program3(rules, acc, index + 1, cache);
+            }
+            else
+            {
+                if ((acc - v1) > v2) total += run_program3(rules, acc - v1, index + 1, cache);
+                if (acc <= v2) total += run_program3(rules, acc, index + 1, cache);
+            }
+            break;
+
+        case Rule::SubIf: 
+            if (t == '<')
+            {
+                if ((v1 - acc) < v2) total += run_program3(rules, v1 - acc, index + 1, cache);
+                if (acc >= v2) total += run_program3(rules, acc, index + 1, cache);
+            }
+            else
+            {
+                if ((v1 - acc) > v2) total += run_program3(rules, v1 - acc, index + 1, cache);
+                if (acc <= v2) total += run_program3(rules, acc, index + 1, cache);
+            }
+            break;
+    }
+
+    cache[item] = total;
+    return total;
+}
 
 template <typename T>
 auto part1(const T& rules)
@@ -150,7 +389,12 @@ template <typename T>
 auto part2(T& rules)
 {
     aoc::timer timer;
-    return run_program2(rules);
+    //return run_program2(rules);
+    
+    // map<pair<size_t, long>, size_t> cache;
+    // return run_program3(rules, 2026, 0, cache);
+
+    return run_program4(rules);
 }
 
 
