@@ -242,63 +242,117 @@ auto run_program(const T& rules, long init)
 template <typename T>
 auto run_program4(const T& rules)
 {
-    set<Range> ranges;
+    // Count the ways each subrange is reached. 
+    // We care about the subrange [2026, 2026]
+    map<Range, size_t> ranges;
+    
     // Initialise with the entire number line.
-    ranges.insert(Range{kNegInf, kPosInf});
+    //ranges[{kNegInf, kPosInf}] = 1;
+
+    ranges[{412, 412}] = 1;
+    // ranges[{415, 416}] = 1; 
+    // ranges[{421, 424}] = 1; 
+    // ranges[{429, 430}] = 1; 
+    // ranges[{433, 433}] = 1; 
+    // ranges[{438, 438}] = 1; 
+    // ranges[{441, 442}] = 1; 
+    // ranges[{447, 447}] = 1;
+    // ranges[{448, 450}] = 1; 
+    // ranges[{455, 456}] = 1; 
+    // ranges[{459, 460}] = 1; 
+    // ranges[{463, 464}] = 1; 
+    // ranges[{469, 472}] = 1; 
+    // ranges[{477, 478}] = 1; 
+    // ranges[{481, 481}] = 1; 
+    // ranges[{486, 486}] = 1; 
+    // ranges[{489, 490}] = 1; 
+    // ranges[{495, 498}] = 1; 
+    // ranges[{503, 504}] = 1; 
+    // ranges[{507, 507}] = 1;
 
     for (const auto& rule: rules)
     {
+        cout << "\n=================================================================\n";
+        cout << "=================================================================\n\n";
         auto [op, v1, v2, t] = rule;
 
-        set<Range> ranges2;
+        map<Range, size_t> ranges2;
 
-        auto insert_range = [&](long beg, long end)
+        auto insert_range = [&](long beg, long end, size_t count)
         {
-            cout << "  range [" << beg << "," << end << ") " << (end - beg);
+            cout << "Insert:\n";
+            cout << "    range [" << beg << ", " << end << "] count " << count;
             if (beg <= kNegInf) cout << "  --------------------------------------- -INF";
             else if (end >= kPosInf) cout << "  --------------------------------------- +INF";
             cout << "\n";
 
+            //if (beg < end)
+            // Closed ranges
             //if (beg <= end)
-            if (beg < end)
             {
-                ranges2.insert({beg, end});
+                Range range{beg, end};
+                ranges2[range] = ranges2[range] + count;
             }
+            // else
+            // {
+            //     cout << "    empty range\n";
+            // }
         };
 
         auto split_range = [&](long beg, long end, long pivot, char condition)
         {
             // +1 because acc > v2 is equivalent to acc < v2 + 1            
-            long pivot2 = pivot + (condition == '>');
+            long pivot2 = pivot - (condition == '<');
             
             array<Range, 2> result;
             result[0] = { min(beg, pivot2), min(end, pivot2) }; 
-            result[1] = { max(beg, pivot2), max(end, pivot2) };
+            //result[1] = { max(beg, pivot2), max(end, pivot2) };
+            // Open ranges
+            result[1] = { max(beg, pivot2+1), max(end, pivot2+1) };
 
             cout << "Split: " << (result[0].second - result[0].first) + (result[1].second - result[1].first) - (end - beg) << "\n";
-            cout << "in    [" << beg << ", " << end << "] if " << condition << " " << pivot << "\n";
-            cout << "out1  [" << result[0].first << ", " << result[0].second << "]\n";
-            cout << "out2  [" << result[1].first << ", " << result[1].second << "]\n";
+            cout << "    in    [" << beg << ", " << end << "] if " << condition << " " << pivot << "\n";
+            cout << "    out1  [" << result[0].first << ", " << result[0].second << "]\n";
+            cout << "    out2  [" << result[1].first << ", " << result[1].second << "]\n";
 
             //test_rule(rule, {beg, end}, result[0], result[1], pivot);
             return result; 
         };
 
+        // auto mirror_range = [](long beg, long end)
+        // {
+        //     // This range has 9 elements with values 3 to 11 inclusive. 12 is one past the end. 
+        //     //    2   3   4   5   6   7   8   9   10  11  12  13  
+        //     //  |   [beg|   |   |   |   |   |   |   |   |end]   |
+        //     // Mirror this range about 0: it should have the values -11 to -3 inclusive.
+        //     //   -12 -11 -10 -9  -8  -7  -6  -5  -4  -3  -2  
+        //     //  |   [beg|   |   |   |   |   |   |   |   |end]   |
+        //     auto beg2 = 1 - end; // 1 - 12 => -11                    
+        //     auto end2 = 1 - beg; // 1 - 3  => -2
+        //     if (beg == kNegInf) end2 = kPosInf;
+        //     if (end == kPosInf) beg2 = kNegInf;
+        //     cout << "Mirror: ";
+        //     cout << "beg: " << beg2 << " = 1 - " << end << "  ";  
+        //     cout << "end: " << end2 << " = 1 - " << beg << "\n";  
+        //     return Range{beg2, end2};
+        // };
+
         auto mirror_range = [](long beg, long end)
         {
+            // Closed range
             // This range has 9 elements with values 3 to 11 inclusive. 12 is one past the end. 
             //    2   3   4   5   6   7   8   9   10  11  12  13  
-            //  |   [beg|   |   |   |   |   |   |   |   |end]   |
+            //  |   [beg|   |   |   |   |   |   |   |end|   |
             // Mirror this range about 0: it should have the values -11 to -3 inclusive.
             //   -12 -11 -10 -9  -8  -7  -6  -5  -4  -3  -2  
-            //  |   [beg|   |   |   |   |   |   |   |   |end]   |
-            auto beg2 = 1 - end; // 1 - 12 => -11                    
-            auto end2 = 1 - beg; // 1 - 3  => -2
+            //  |   [beg|   |   |   |   |   |   |   |end|   |
+            auto beg2 = -end;
+            auto end2 = -beg;
             if (beg == kNegInf) end2 = kPosInf;
             if (end == kPosInf) beg2 = kNegInf;
-            cout << "Mirror: ";
-            cout << "beg: " << beg2 << " = 1 - " << end << "  ";  
-            cout << "end: " << end2 << " = 1 - " << beg << "\n";  
+            cout << "Mirror:\n";
+            cout << "    in    [" << beg << ", " << end << "]\n";
+            cout << "    out   [" << beg2 << ", " << end2 << "]\n";
             return Range{beg2, end2};
         };
 
@@ -308,16 +362,17 @@ auto run_program4(const T& rules)
             auto end2 = end + shift;                    
             if (beg == kNegInf) beg2 = kNegInf;
             if (end == kPosInf) end2 = kPosInf;
-            cout << "Shift: ";
-            cout << "beg: " << beg2 << " = " << beg << " + " << shift << "  ";  
-            cout << "end: " << end2 << " = " << end << " + " << shift << "\n";  
-            return Range{beg2, end2};
+            cout << "Shift:\n";
+            cout << "    in    [" << beg << ", " << end << "] by " << shift << "\n";
+            cout << "    out   [" << beg2 << ", " << end2 << "]\n";
+           return Range{beg2, end2};
         };
 
-        for (auto [beg, end]: ranges)
+        for (auto [range, count]: ranges)
         {
-            cout << "\n";
-            cout << "  input [" << beg << "," << end << ") " << (end - beg) << "\n";
+            auto [beg, end] = range;
+
+            cout << "    input [" << beg << ", " << end << "]\n";
 
             switch (op)
             {
@@ -325,7 +380,7 @@ auto run_program4(const T& rules)
                 {                    
                     cout << "Rules acc = acc + " << v1 << "\n";
                     auto [beg2, end2] = shift_range(beg, end, v1);
-                    insert_range(beg2, end2);
+                    insert_range(beg2, end2, count);
                     break;
                 }
 
@@ -334,7 +389,7 @@ auto run_program4(const T& rules)
                     cout << "Rules acc = " << v1 << " - acc\n";
                     auto [beg1, end1] = mirror_range(beg, end);
                     auto [beg2, end2] = shift_range(beg1, end1, v1);
-                    insert_range(beg2, end2);
+                    insert_range(beg2, end2, count);
                     break;
                 }
 
@@ -355,11 +410,11 @@ auto run_program4(const T& rules)
                         {
                             auto [beg1, end1] = split[0];
                             auto [beg2, end2] = shift_range(beg1, end1, v1);
-                            insert_range(beg2, end2);
+                            insert_range(beg2, end2, count);
                         }
                         {
                             auto [beg1, end1] = split[1];                        
-                            insert_range(beg1, end1);
+                            insert_range(beg1, end1, count);
                         }
                     }
                     else // >
@@ -369,12 +424,12 @@ auto run_program4(const T& rules)
                         auto split = split_range(beg, end, v2, t);
                         {
                             auto [beg1, end1] = split[0];                        
-                            insert_range(beg1, end1);
+                            insert_range(beg1, end1, count);
                         }
                         {
                             auto [beg1, end1] = split[1];
                             auto [beg2, end2] = shift_range(beg1, end1, v1);
-                            insert_range(beg2, end2);
+                            insert_range(beg2, end2, count);
                         }
                     }
                     break;    
@@ -391,11 +446,11 @@ auto run_program4(const T& rules)
                             auto [beg1, end1] = split[0];
                             auto [beg2, end2] = mirror_range(beg1, end1);
                             auto [beg3, end3] = shift_range(beg2, end2, v1);
-                            insert_range(beg3, end3);
+                            insert_range(beg3, end3, count);
                         }
                         {
                             auto [beg1, end1] = split[1];
-                            insert_range(beg1, end1);
+                            insert_range(beg1, end1, count);
                         }
                     }
                     else // >
@@ -405,13 +460,13 @@ auto run_program4(const T& rules)
                         auto split = split_range(beg, end, v2, t);
                         {
                             auto [beg1, end1] = split[0];
-                            insert_range(beg1, end1);
+                            insert_range(beg1, end1, count);
                         }
                         {
                             auto [beg1, end1] = split[1];
                             auto [beg2, end2] = mirror_range(beg1, end1);
                             auto [beg3, end3] = shift_range(beg2, end2, v1);
-                            insert_range(beg3, end3);
+                            insert_range(beg3, end3, count);
                         }
                     }
                     break;
@@ -423,11 +478,12 @@ auto run_program4(const T& rules)
     
         ranges = ranges2;
 
-        size_t total = 0;
-        for (auto [beg, end]: ranges)
+        cout << "\n";
+        cout << "final:\n";
+        for (auto [range, count]: ranges)
         {
-            total += (end > beg) ? (end - beg) : 0;            
-            cout << "final " << beg << " to " << end << " " << (end - beg) << " total " << total << "\n";
+            auto [beg, end] = range;
+            cout << "    range [" << beg << ", " << end << "] count " << count << "\n";
         }
         cout << "\n";
     }
