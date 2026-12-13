@@ -1,6 +1,14 @@
 #include "utils.h"
 
 
+constexpr auto kNegInf = -1000000;
+constexpr auto kPosInf =  1000000;
+//constexpr auto kNegInf = numeric_limits<long>::min();
+//constexpr auto kPosInf = numeric_limits<long>::max();
+
+// Run the program over ranges of numbers
+using Range = pair<long, long>;
+
 struct Rule 
 {
     enum Type { Add, Sub, AddIf, SubIf };
@@ -9,6 +17,185 @@ struct Rule
     long value2{};;
     char test{};
 };
+
+
+long exec(const Rule& rule, long acc)
+{
+    auto [op, v1, v2, t] = rule;    
+
+    bool test;
+    switch (t)
+    {
+        case '>': test = (acc > v2); break;
+        case '<': test = (acc < v2); break;
+    }
+
+    switch (op)
+    {
+        case Rule::Add:   
+            if (acc == kNegInf) return kNegInf;
+            if (acc == kPosInf) return kPosInf;
+            acc = acc + v1; 
+            break;
+
+        case Rule::AddIf: 
+            if (test) 
+            {
+                if (acc == kNegInf) return kNegInf;
+                if (acc == kPosInf) return kPosInf;
+                acc = acc + v1; 
+            }
+            break;
+
+        case Rule::Sub:   
+            if (acc == kNegInf) return kPosInf;
+            if (acc == kPosInf) return kNegInf;
+            acc = v1 - acc; 
+            break;
+
+        case Rule::SubIf: 
+            if (test) 
+            {
+                if (acc == kNegInf) return kPosInf;
+                if (acc == kPosInf) return kNegInf;
+                acc = v1 - acc; 
+            }
+            break;
+    } 
+
+    return acc;
+};
+
+
+bool test_rule(const Rule& rule, const char* name, long acc)
+{
+    long res = exec(rule, acc);
+    bool del = res != acc;
+    if (del)
+        cout << "Test " << name << ": "<< acc << " -> " << exec(rule, acc) << " DIFFER by " << (res - acc) << " or " << (res + acc) << "\n";
+    else
+        cout << "Test " << name << ": "<< acc << " -> " << exec(rule, acc) << "\n";
+    return false;
+}
+
+
+bool test_add(const Rule& rule, const Range& in, const Range& out1, const Range& out2, long p)
+{
+    auto [op, v1, v2, t] = rule;    
+    auto [b, e]   = in;
+    auto [b1, e1] = out1;
+    auto [b2, e2] = out2;
+
+    bool result = true;
+    if (exec(rule, b) != b1)  { result = false; cout << "unexpected: b != b1  \n"; }
+    if (b != kNegInf)
+    {
+        if (exec(rule, b+1) != (b1+1)) { result = false; cout << "unexpected: b+1 != b1+1 " << exec(rule, b+1) << " != "<< (b1+1) << "\n"; }
+        if (exec(rule, b+2) != (b1+2)) { result = false; cout << "unexpected: b+2 != b1+2 " << exec(rule, b+2) << " != "<< (b1+2) << "\n"; }
+    } 
+    if (exec(rule, e) != e1)  { result = false; cout << "unexpected: e != e1  \n"; }
+    if (e != kPosInf)
+    {
+        if (exec(rule, e-1) != (e1-1)) { result = false; cout << "unexpected: e-1 != e1-1 " << exec(rule, e-1) << " != "<< (e1-1) << "\n"; }
+        if (exec(rule, e-2) != (e1-2)) { result = false; cout << "unexpected: e-2 != e1-2 " << exec(rule, e-2) << " != "<< (e1-2) << "\n"; }
+    } 
+
+    return result;
+}
+
+
+bool test_sub(const Rule& rule, const Range& in, const Range& out1, const Range& out2, long p)
+{
+    auto [op, v1, v2, t] = rule;    
+    auto [b, e]   = in;
+    auto [b1, e1] = out1;
+    auto [b2, e2] = out2;
+
+    bool result = true;
+    if (exec(rule, b) != e1)  { result = false; cout << "unexpected: b != e1 " << exec(rule, b) << " != "<< e1 << "\n"; }
+    if (b != kNegInf)
+    {
+        if (exec(rule, b+1) != (e1-1)) { result = false; cout << "unexpected: b+1 != e1-1 " << exec(rule, b+1) << " != "<< (e1-1) << "\n"; }
+        if (exec(rule, b+2) != (e1-2)) { result = false; cout << "unexpected: b+2 != e1-2 " << exec(rule, b+2) << " != "<< (e1-2) << "\n"; }
+    } 
+    if (exec(rule, e) != e1)  { result = false; cout << "unexpected: e != e1  \n"; }
+    if (e != kPosInf)
+    {
+        if (exec(rule, e-1) != (b1+1)) { result = false; cout << "unexpected: e-1 != b1+1 " << exec(rule, e-1) << " != "<< (b1+1) << "\n"; }
+        if (exec(rule, e-2) != (b1+2)) { result = false; cout << "unexpected: e-2 != b1+2 " << exec(rule, e-2) << " != "<< (b1+2) << "\n"; }
+    } 
+
+    return result;
+}
+
+
+bool test_addif(const Rule& rule, const Range& in, const Range& out1, const Range& out2, long p)
+{
+    // auto [op, v1, v2, t] = rule;    
+
+    // auto [b, e]   = in;
+    // auto [b1, e1] = out1;
+    // auto [b2, e2] = out2;
+
+    // if (b != kNegInf) 
+    // {
+    //     test_rule(rule, "b   ", b);
+    //     test_rule(rule, "b+1 ", b+1);
+    //     test_rule(rule, "b+2 ", b+2);
+    // }
+
+    // if (e  != kPosInf) 
+    // {
+    //     test_rule(rule, "e   ", e);
+    //     test_rule(rule, "e-1 ", e-1);
+    //     test_rule(rule, "e-2 ", e-2);
+    // }
+
+    // if ((p != kPosInf) && (p >= b) && (p <= e))
+    // {
+    //     test_rule(rule, "p-2 ", p-2);
+    //     test_rule(rule, "p-1 ", p-1);
+    //     test_rule(rule, "p   ", p);
+    //     test_rule(rule, "p+1 ", p+1);
+    //     test_rule(rule, "p+2 ", p+2);
+
+    //     if (b1 != kNegInf) 
+    //     {
+    //         test_rule(rule, "b1  ", b1);
+    //         test_rule(rule, "b1+1", b1+1);
+    //         test_rule(rule, "b1+2", b1+2);
+    //     }
+
+    //     if (e2 != kPosInf) 
+    //     {
+    //         test_rule(rule, "e2  ", e2);
+    //         test_rule(rule, "e2-1", e2-1);
+    //         test_rule(rule, "e2-2", e2-2);
+    //     }
+    // }
+
+    return false;       
+
+}
+
+
+bool test_subif(const Rule& rule, const Range& in, const Range& out1, const Range& out2, long p)
+{
+    return false;
+}
+
+
+bool test_rule(const Rule& rule, const Range& in, const Range& out1, const Range& out2, long p)
+{
+    switch (rule.type)
+    {
+        case Rule::Add:   return test_add(rule, in, out1, out2, p); break;
+        case Rule::Sub:   return test_sub(rule, in, out1, out2, p); break;
+        case Rule::AddIf: return test_addif(rule, in, out1, out2, p); break;
+        case Rule::SubIf: return test_subif(rule, in, out1, out2, p); break;
+    }
+    return false;
+}
 
 
 template <typename T>
@@ -52,19 +239,6 @@ auto run_program(const T& rules, long init)
 }
 
 
-constexpr auto kNegInf = -1000000; //numeric_limits<long>::min();
-constexpr auto kPosInf =  1000000; //numeric_limits<long>::max();
-
-
-// Run the program over ranges of numbers
-using Range = pair<long, long>;
-// struct Range
-// {
-//     long beg = kNegInf;
-//     long end = kPosInf;
-// };
-
-
 template <typename T>
 auto run_program4(const T& rules)
 {
@@ -72,20 +246,72 @@ auto run_program4(const T& rules)
     // Initialise with the entire number line.
     ranges.insert(Range{kNegInf, kPosInf});
 
-    for (auto [op, v1, v2, t]: rules)
+    for (const auto& rule: rules)
     {
+        auto [op, v1, v2, t] = rule;
+
         set<Range> ranges2;
 
         auto insert_range = [&](long beg, long end)
         {
-            cout << "  range [" << beg << "," << end << ") " << (end - beg) << "\n";
-            if (beg <= kNegInf) cout << "--------------------------------------- -INF\n";
-            if (end >= kPosInf) cout << "--------------------------------------- +INF\n";
+            cout << "  range [" << beg << "," << end << ") " << (end - beg);
+            if (beg <= kNegInf) cout << "  --------------------------------------- -INF";
+            else if (end >= kPosInf) cout << "  --------------------------------------- +INF";
+            cout << "\n";
+
             //if (beg <= end)
             if (beg < end)
             {
                 ranges2.insert({beg, end});
             }
+        };
+
+        auto split_range = [&](long beg, long end, long pivot, char condition)
+        {
+            // +1 because acc > v2 is equivalent to acc < v2 + 1            
+            long pivot2 = pivot + (condition == '>');
+            
+            array<Range, 2> result;
+            result[0] = { min(beg, pivot2), min(end, pivot2) }; 
+            result[1] = { max(beg, pivot2), max(end, pivot2) };
+
+            cout << "Split: " << (result[0].second - result[0].first) + (result[1].second - result[1].first) - (end - beg) << "\n";
+            cout << "in    [" << beg << ", " << end << "] if " << condition << " " << pivot << "\n";
+            cout << "out1  [" << result[0].first << ", " << result[0].second << "]\n";
+            cout << "out2  [" << result[1].first << ", " << result[1].second << "]\n";
+
+            //test_rule(rule, {beg, end}, result[0], result[1], pivot);
+            return result; 
+        };
+
+        auto mirror_range = [](long beg, long end)
+        {
+            // This range has 9 elements with values 3 to 11 inclusive. 12 is one past the end. 
+            //    2   3   4   5   6   7   8   9   10  11  12  13  
+            //  |   [beg|   |   |   |   |   |   |   |   |end]   |
+            // Mirror this range about 0: it should have the values -11 to -3 inclusive.
+            //   -12 -11 -10 -9  -8  -7  -6  -5  -4  -3  -2  
+            //  |   [beg|   |   |   |   |   |   |   |   |end]   |
+            auto beg2 = 1 - end; // 1 - 12 => -11                    
+            auto end2 = 1 - beg; // 1 - 3  => -2
+            if (beg == kNegInf) end2 = kPosInf;
+            if (end == kPosInf) beg2 = kNegInf;
+            cout << "Mirror: ";
+            cout << "beg: " << beg2 << " = 1 - " << end << "  ";  
+            cout << "end: " << end2 << " = 1 - " << beg << "\n";  
+            return Range{beg2, end2};
+        };
+
+        auto shift_range = [](long beg, long end, long shift)
+        {
+            auto beg2 = beg + shift;                    
+            auto end2 = end + shift;                    
+            if (beg == kNegInf) beg2 = kNegInf;
+            if (end == kPosInf) end2 = kPosInf;
+            cout << "Shift: ";
+            cout << "beg: " << beg2 << " = " << beg << " + " << shift << "  ";  
+            cout << "end: " << end2 << " = " << end << " + " << shift << "\n";  
+            return Range{beg2, end2};
         };
 
         for (auto [beg, end]: ranges)
@@ -96,11 +322,9 @@ auto run_program4(const T& rules)
             switch (op)
             {
                 case Rule::Add:
-                {
+                {                    
                     cout << "Rules acc = acc + " << v1 << "\n";
-                    // acc = acc + v1; 
-                    auto beg2 = (beg == kNegInf) ? kNegInf : beg + v1;                    
-                    auto end2 = (end == kPosInf) ? kPosInf : end + v1;                    
+                    auto [beg2, end2] = shift_range(beg, end, v1);
                     insert_range(beg2, end2);
                     break;
                 }
@@ -108,47 +332,50 @@ auto run_program4(const T& rules)
                 case Rule::Sub:   
                 {
                     cout << "Rules acc = " << v1 << " - acc\n";
-                    // acc = v1 - acc; 
-                    auto beg2 = (end == kPosInf) ? kNegInf : v1 - end + 1;                    
-                    auto end2 = (beg == kNegInf) ? kPosInf : v1 - beg + 1;                    
+                    auto [beg1, end1] = mirror_range(beg, end);
+                    auto [beg2, end2] = shift_range(beg1, end1, v1);
                     insert_range(beg2, end2);
                     break;
                 }
 
                 case Rule::AddIf:     
                 {                       
+                    cout << "Rules acc = acc + " << v1 << " if acc " << t << " " << v2 << "\n";
+
                     // Split the range into two parts. One part may have zero length.
                     //                    v2     
                     // -----------------------------------------
                     //   beg [------] end |
                     //                 [--|----] 
-                    //                    |          [----]
-                    cout << "Rules acc = acc + " << v1 << " if acc " << t << " " << v2 << "\n";
+                    //                    |          [----]                
                     if (t == '<')
                     {
-                        auto beg1 = min(beg, v2);
-                        auto end1 = min(end, v2);
-                        auto beg2 = max(beg, v2);
-                        auto end2 = max(end, v2 + 1);
-
-                        // if (acc < v2) acc = acc + v1; 
-                        beg1 = (beg1 == kNegInf) ? kNegInf : beg1 + v1;                    
-                        end1 = (end1 == kPosInf) ? kPosInf : end1 + v1;                    
-                        insert_range(beg1, end1);
-                        insert_range(beg2, end2);
+                        // acc = acc + v1 if acc < v2;
+                        auto split = split_range(beg, end, v2, t);
+                        {
+                            auto [beg1, end1] = split[0];
+                            auto [beg2, end2] = shift_range(beg1, end1, v1);
+                            insert_range(beg2, end2);
+                        }
+                        {
+                            auto [beg1, end1] = split[1];                        
+                            insert_range(beg1, end1);
+                        }
                     }
                     else // >
                     {
-                        auto beg1 = min(beg, v2);
-                        auto end1 = min(end, v2 + 1);
-                        auto beg2 = max(beg, v2 + 1);
-                        auto end2 = max(end, v2 + 1);
-
-                        // if (acc > v2) acc = acc + v1; 
-                        beg2 = (beg2 == kNegInf) ? kNegInf : beg2 + v1;                    
-                        end2 = (end2 == kPosInf) ? kPosInf : end2 + v1;                    
-                        insert_range(beg1, end1);
-                        insert_range(beg2, end2);
+                        // acc = acc + v1 if acc > v2;
+                        // +1 because acc > v2 is equivalent to acc < v2 + 1
+                        auto split = split_range(beg, end, v2, t);
+                        {
+                            auto [beg1, end1] = split[0];                        
+                            insert_range(beg1, end1);
+                        }
+                        {
+                            auto [beg1, end1] = split[1];
+                            auto [beg2, end2] = shift_range(beg1, end1, v1);
+                            insert_range(beg2, end2);
+                        }
                     }
                     break;    
                 }
@@ -158,29 +385,34 @@ auto run_program4(const T& rules)
                     cout << "Rules acc = " << v1 << " - acc if acc " << t << " " << v2 << "\n";
                     if (t == '<')
                     {
-                        auto beg1 = min(beg, v2);
-                        auto end1 = min(end, v2);
-                        auto beg2 = max(beg, v2);
-                        auto end2 = max(end, v2 + 1);
-
-                        // if (acc < v2) acc = v1 - acc; 
-                        auto beg1a = (end1 == kPosInf) ? kNegInf : v1 - end1 + 1;                    
-                        auto end1a = (beg1 == kNegInf) ? kPosInf : v1 - beg1 + 1;                    
-                        insert_range(beg1a, end1a);
-                        insert_range(beg2, end2);
+                        // acc = v1 - acc if acc < v2;
+                        auto split = split_range(beg, end, v2, t);
+                        {
+                            auto [beg1, end1] = split[0];
+                            auto [beg2, end2] = mirror_range(beg1, end1);
+                            auto [beg3, end3] = shift_range(beg2, end2, v1);
+                            insert_range(beg3, end3);
+                        }
+                        {
+                            auto [beg1, end1] = split[1];
+                            insert_range(beg1, end1);
+                        }
                     }
                     else // >
                     {
-                        auto beg1 = min(beg, v2);
-                        auto end1 = min(end, v2 + 1);
-                        auto beg2 = max(beg, v2 + 1);
-                        auto end2 = max(end, v2 + 1);
-
-                        // if (acc > v2) acc = v1 - acc; 
-                        auto beg2a = (end2 == kPosInf) ? kNegInf : v1 - end2 + 1;                    
-                        auto end2a = (beg2 == kNegInf) ? kPosInf : v1 - beg2 + 1;                    
-                        insert_range(beg1, end1);
-                        insert_range(beg2a, end2a);
+                        // acc = v1 - acc if acc > v2;
+                        // +1 because acc > v2 is equivalent to acc < v2 + 1
+                        auto split = split_range(beg, end, v2, t);
+                        {
+                            auto [beg1, end1] = split[0];
+                            insert_range(beg1, end1);
+                        }
+                        {
+                            auto [beg1, end1] = split[1];
+                            auto [beg2, end2] = mirror_range(beg1, end1);
+                            auto [beg3, end3] = shift_range(beg2, end2, v1);
+                            insert_range(beg3, end3);
+                        }
                     }
                     break;
                 }
